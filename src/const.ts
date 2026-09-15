@@ -4,7 +4,7 @@ export const CARD_VERSION = '0.16.0';
 export const DEFAULT_CONFIG = {
   severity: 100,
   update_interval: 30,
-  title_template: '[[[ return entity.attributes.friendly_name; ]]]',
+  title_template: '[[[ return variables.name; ]]]',
   average_template: '[[[ return variables.uptime.toFixed(2); ]]]%',
   status_template: '[[[ return variables.current; ]]]',
   title_adaptive_color: false,

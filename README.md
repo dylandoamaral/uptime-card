@@ -54,7 +54,7 @@ Uptime card is highly customizable.
 | none_icon              |                                       string                                        | `icon` option \|\| `icon` attribute \|\| `mdi:heart` | v0.14.0 | Specify a custom icon for none status, e.g. `mdi:home`                                                                                                                                                                                                    |
 | hours_to_show          |                                       number                                        |                         `24`                         | v0.0.1  | Set the number of hours to show, you can go to the minute, you can go up to the minute (1 minute == 0.0167 hours_to_show). :warning: It is deprecated and should be replaced by [duration](https://github.com/dylandoamaral/uptime-card#duration-config). |
 | update_interval        |                                       number                                        |                          30                          | v0.0.1  | Set the minimum update interval for the card in seconds.                                                                                                                                                                                                  |
-| title_template         |                                       string                                        |  `[[[ return entity.attributes.friendly_name; ]]]`   | v0.8.0  | Set the template for the title. **[More info](https://github.com/dylandoamaral/uptime-card#templating)**.                                                                                                                                                 |
+| title_template         |                                       string                                        |         `[[[ return variables.name; ]]]`            | v0.8.0  | Set the template for the title. `variables.name` is the entity name resolved from its [registry context](#entity-names). **[More info](https://github.com/dylandoamaral/uptime-card#templating)**.                                                                                                                                                 |
 | average_template       |                                       string                                        |                         `%`                          | v0.5.0  | Set the template for the average. **[More info](https://github.com/dylandoamaral/uptime-card#templating)**.                                                                                                                                               |
 | severity               |                                       number                                        |                        `100`                         | v0.0.1  | Set a threshold in percentage to specify when a bar both ok and ko is red instead of yellow.                                                                                                                                                              |
 | status_template        |                                       string                                        |          `[[[ return variables.current ]]]`          | v0.1.0  | Set the template for the status. **[More info](https://github.com/dylandoamaral/uptime-card#templating)**.                                                                                                                                                |
@@ -383,6 +383,26 @@ Generally speaking, templates allows the ability to print either current values 
 Either generic or specific interpolations exist using `[[[ my.function ]]]` structure.
 
 Under the hood, since v0.5.0, it uses the javascript [Function](https://developer.mozilla.org/fr/docs/Web/JavaScript/Reference/Global_Objects/Function). It allows you to freely customize the fields using javascripts.
+
+### Entity names
+
+*Requires Home Assistant 2026.4 or later.*
+
+Home Assistant composes an entity's display name out of its registry context
+(entity, device, area, floor) rather than one `friendly_name` string. The title
+template gets that composed name as `variables.name`, and the default
+`title_template` uses it, so titles match what the built-in cards show:
+
+```yaml
+title_template: '[[[ return variables.name; ]]]'
+```
+
+On earlier Home Assistant versions `variables.name` falls back to the entity's
+`friendly_name`, so the rendered title is unchanged there.
+
+`entity.attributes.friendly_name` still works in a template if you want the raw
+attribute — but note it will start including the device name once the new naming
+model lands, which is what `variables.name` avoids.
 
 ### Generic interpolations
 

@@ -31,6 +31,7 @@ import {
   DEFAULT_SHOW,
   DEFAULT_TOOLTIP,
 } from './const';
+import { computeEntityName, entityNamesChanged } from './entity-name';
 import style from './style';
 import { ApiPoint, BarData, CacheData, Period, Point, Repartition } from './types/card';
 import { CardConfig, DurationConfig } from './types/config';
@@ -127,6 +128,12 @@ export class UptimeCard extends LitElement {
       return false;
     }
 
+    // The title resolves against the entity/device/area/floor registries, and HA
+    // swaps the real formatEntityName in asynchronously once translations load.
+    // Neither changes an entity state, so hasConfigOrEntityChanged misses both.
+    if (entityNamesChanged(changedProps.get('hass') as HomeAssistant | undefined, this.hass)) {
+      return true;
+    }
     return hasConfigOrEntityChanged(this, changedProps, false);
   }
 
@@ -506,7 +513,10 @@ export class UptimeCard extends LitElement {
 
   private renderTitle(): TemplateResult {
     const { color, title_adaptive_color, show, title_template } = this.config;
-    const text = template(title_template, {}, this.config, this.sensor);
+    // `name` is resolved from the entity's registry context rather than read
+    // from friendly_name, so the default title matches the built-in cards.
+    const variables = { name: computeEntityName(this.hass, this.sensor) };
+    const text = template(title_template, variables, this.config, this.sensor);
 
     return show.title
       ? html`
