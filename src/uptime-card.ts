@@ -1,8 +1,6 @@
 /* eslint-disable @typescript-eslint/camelcase */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import './editor';
-
-import { handleClick, hasConfigOrEntityChanged, HomeAssistant, LovelaceCardEditor } from 'custom-card-helpers';
+import { hasConfigOrEntityChanged, HomeAssistant } from 'custom-card-helpers';
 import { HassEntity } from 'home-assistant-js-websocket';
 import {
   CSSResult,
@@ -17,6 +15,7 @@ import {
 } from 'lit-element';
 import localForage from 'localforage/src/localforage';
 
+import { getConfigForm, UptimeConfigForm } from './config-form';
 import {
   CARD_VERSION,
   DEFAULT_ACTION,
@@ -49,8 +48,8 @@ console.info(`%c uptime-card \n   ${CARD_VERSION}    `, 'color: white; backgroun
 
 @customElement('uptime-card')
 export class UptimeCard extends LitElement {
-  public static async getConfigElement(): Promise<LovelaceCardEditor> {
-    return document.createElement('uptime-card-editor');
+  public static getConfigForm(): UptimeConfigForm {
+    return getConfigForm();
   }
 
   public static getStubConfig(): object {
@@ -77,13 +76,6 @@ export class UptimeCard extends LitElement {
     this._hass = hass;
     this.updateData();
     this.lastUpdate = now;
-  }
-
-  /**
-   * The list of clickable actions
-   */
-  public get actions(): string[] {
-    return ['more-info', 'url', 'navigate', 'toggle', 'call-service', 'fire-dom-event'];
   }
 
   /**
@@ -418,7 +410,13 @@ export class UptimeCard extends LitElement {
   private handleClick(e: any): void {
     e.stopPropagation();
     if (!this.config || !this._hass) return;
-    handleClick(this, this._hass, this.config, false, false);
+    this.dispatchEvent(
+      new CustomEvent('hass-action', {
+        bubbles: true,
+        composed: true,
+        detail: { config: this.config, action: 'tap' },
+      }),
+    );
   }
 
   /**
@@ -431,7 +429,7 @@ export class UptimeCard extends LitElement {
 
     if (repartition.none == 100) return color.none;
 
-    if (!color_thresholds) {
+    if (!color_thresholds || color_thresholds.length === 0) {
       if (repartition.ok == 100) return color.ok;
       else if (repartition.ko >= severity) return color.ko;
       else return color.half;
@@ -476,9 +474,10 @@ export class UptimeCard extends LitElement {
   }
 
   private renderInformation(): TemplateResult {
-    const { tap_action } = this.config;
+    const action = this.config.tap_action?.action;
+    const hoverable = Boolean(action && action !== 'none');
     return html`
-      <div class="information" @click=${this.handleClick} ?hover=${this.actions.includes(tap_action.action)}>
+      <div class="information" @click=${this.handleClick} ?hover=${hoverable}>
         ${this.renderHeader()} ${this.renderStatus()}
       </div>
     `;
@@ -739,7 +738,7 @@ export class UptimeCard extends LitElement {
 
     return html`
       <div class="timeline">
-        <svg width="100%" height="100%" } viewBox="0 0 ${width} ${height}">
+        <svg width="100%" height="100%" viewBox="0 0 ${width} ${height}">
           ${bars}
         </svg>
       </div>
